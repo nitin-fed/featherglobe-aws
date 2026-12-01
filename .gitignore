@@ -1,0 +1,28 @@
+# Database folder (local SQLite data)
+db/
+*.db
+*.sqlite
+*.sqlite3
+*.sqbpro
+
+# macOS / editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# Secrets and local env files (keep .env.example / .env.sample committed)
+.env
+.env.local
+.env.*.local
+
+# Python (server/)
+__pycache__/
+*.py[oc]
+.venv/
+
+# Node / Vite (ui/)
+node_modules/
+dist/
+*.log
+ 
