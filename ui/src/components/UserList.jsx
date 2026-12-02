@@ -25,6 +25,7 @@ function UserList() {
             <th>Email</th>
             <th>Age</th>
             <th>Active</th>
+            <th>Role</th>
           </tr>
         </thead>
         <tbody>
@@ -43,6 +44,7 @@ function UserList() {
               <td>{user.email}</td>
               <td>{user.age ?? "-"}</td>
               <td>{user.is_active ? "Yes" : "No"}</td>
+              <td>{user.role}</td>
             </tr>
           ))}
         </tbody>

@@ -223,14 +223,19 @@ th, td {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
+  box-sizing: border-box;
+  height: 2.25rem;
   padding: 0.45rem 0.6rem;
   border: 1px solid #ccc;
   border-radius: 6px;
+  background: #fff;
   font: inherit;
 }
 
-.field input:focus {
+.field input:focus,
+.field select:focus {
   outline: 2px solid #0b5cad;
   outline-offset: 1px;
 }
