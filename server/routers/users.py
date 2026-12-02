@@ -9,7 +9,7 @@ from schemas import UserCreate, UserOut, UserUpdate
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-USER_COLUMNS = "id, first_name, last_name, email, age, is_active, created_at"
+USER_COLUMNS = "id, first_name, last_name, email, age, is_active, role, created_at"
 DbConn = sqlite3.Connection
 
 
@@ -84,8 +84,8 @@ def add_user(payload: UserCreate, conn: DbConn = Depends(get_connection)):
     try:
         cur = conn.execute(
             """
-            INSERT INTO users (first_name, last_name, email, password, age, is_active)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO users (first_name, last_name, email, password, age, is_active, role)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.first_name,
@@ -94,6 +94,7 @@ def add_user(payload: UserCreate, conn: DbConn = Depends(get_connection)):
                 hash_password(payload.password),
                 payload.age,
                 int(payload.is_active),
+                payload.role,
             ),
         )
     except sqlite3.IntegrityError:

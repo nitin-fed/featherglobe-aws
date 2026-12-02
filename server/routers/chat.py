@@ -46,7 +46,7 @@ def build_system_prompt(conn: sqlite3.Connection, user_id: int | None) -> str:
     if user_id is None:
         return prompt
     row = conn.execute(
-        "SELECT first_name, last_name, email, age, is_active FROM users WHERE id = ?",
+        "SELECT first_name, last_name, email, age, is_active, role FROM users WHERE id = ?",
         (user_id,),
     ).fetchone()
     if row is None:
@@ -54,7 +54,7 @@ def build_system_prompt(conn: sqlite3.Connection, user_id: int | None) -> str:
     return (
         f"{prompt}\nThe user is currently discussing this profile: "
         f"name={row['first_name']} {row['last_name']}, email={row['email']}, "
-        f"age={row['age']}, active={bool(row['is_active'])}."
+        f"age={row['age']}, active={bool(row['is_active'])}, role={row['role']}."
     )
 
 

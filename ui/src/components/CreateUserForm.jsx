@@ -23,7 +23,11 @@ const EMPTY_FORM = {
   confirm_password: '',
   age: '',
   is_active: true,
+  role: 'User',
 }
+
+// Keep in sync with UserRole in server/schemas/user.py.
+const ROLE_OPTIONS = ['Admin', 'Manager', 'Developer', 'Guest', 'User'].map((r) => ({ value: r, label: r }))
 
 function validate(form, existingUsers) {
   const errors = {}
@@ -91,6 +95,7 @@ function CreateUserForm() {
       password: form.password,
       age: form.age === '' ? null : Number(form.age),
       is_active: form.is_active,
+      role: form.role,
     }
 
     setSubmitting(true)
@@ -116,6 +121,7 @@ function CreateUserForm() {
           <Field label="Age" name="age" type="number" value={form.age} onChange={handleChange} error={errors.age} min={LIMITS.ageMin} max={LIMITS.ageMax} placeholder="Optional" />
           <Field label="Password" name="password" type="password" value={form.password} onChange={handleChange} error={errors.password} minLength={LIMITS.passwordMin} maxLength={LIMITS.passwordMax} required autoComplete="new-password" />
           <Field label="Confirm password" name="confirm_password" type="password" value={form.confirm_password} onChange={handleChange} error={errors.confirm_password} required autoComplete="new-password" />
+          <Field label="Role" name="role" options={ROLE_OPTIONS} value={form.role} onChange={handleChange} error={errors.role} />
         </div>
 
         <label className="checkbox">
@@ -134,14 +140,24 @@ function CreateUserForm() {
   )
 }
 
-function Field({ label, name, error, ...inputProps }) {
+function Field({ label, name, error, options, ...inputProps }) {
   return (
     <div className="field">
       <label htmlFor={name}>
         {label}
         {inputProps.required && <span aria-hidden="true"> *</span>}
       </label>
-      <input id={name} name={name} {...inputProps} />
+      {options ? (
+        <select id={name} name={name} {...inputProps}>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input id={name} name={name} {...inputProps} />
+      )}
       {error && <small className="error">{error}</small>}
     </div>
   )

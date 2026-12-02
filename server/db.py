@@ -25,9 +25,16 @@ CREATE TABLE IF NOT EXISTS users (
     password    TEXT    NOT NULL,
     age         INTEGER,
     is_active   INTEGER NOT NULL DEFAULT 1,
+    role        TEXT    NOT NULL DEFAULT 'User',
     created_at  TEXT    DEFAULT CURRENT_TIMESTAMP
 );
 """
+
+# Columns added after the first release. CREATE TABLE IF NOT EXISTS does not
+# alter an existing table, so these are added with ALTER TABLE when missing.
+MIGRATION_COLUMNS = {
+    "role": "TEXT NOT NULL DEFAULT 'User'",
+}
 
 
 def init_db() -> None:
@@ -35,6 +42,10 @@ def init_db() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB_PATH) as conn:
         conn.executescript(SCHEMA_SQL)
+        existing = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+        for column, definition in MIGRATION_COLUMNS.items():
+            if column not in existing:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {column} {definition}")
 
 
 def get_connection() -> Iterator[sqlite3.Connection]:
