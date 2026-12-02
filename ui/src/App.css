@@ -83,6 +83,12 @@ th, td {
   color: #b00020;
 }
 
+.hint {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
+}
+
 .link {
   background: none;
   border: none;
