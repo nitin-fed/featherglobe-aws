@@ -1,0 +1,74 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only one deploy at a time. SQLite allows a single writer, and this stops two deploys overlapping.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      EC2_TARGET: ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Build frontend
+        working-directory: ui
+        env:
+          # Public URL of the site, e.g. https://featherglobe.example.com
+          # This overrides the placeholder in ui/.env.production at build time.
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload backend code
+        run: |
+          rsync -az --delete \
+            -e "ssh -i $HOME/.ssh/deploy_key" \
+            --exclude '.venv/' --exclude '__pycache__/' --exclude '.env' --exclude '.DS_Store' \
+            server/ "$EC2_TARGET:/opt/featherglobe/server/"
+
+      - name: Upload frontend build
+        run: |
+          rsync -az --delete \
+            -e "ssh -i $HOME/.ssh/deploy_key" \
+            ui/dist/ "$EC2_TARGET:/var/www/featherglobe/"
+
+      - name: Install dependencies and restart API
+        run: |
+          ssh -i "$HOME/.ssh/deploy_key" "$EC2_TARGET" '
+            set -e
+            cd /opt/featherglobe/server
+            "$HOME/.local/bin/uv" sync --frozen
+            sudo systemctl restart featherglobe-api
+            sleep 3
+            systemctl is-active --quiet featherglobe-api
+            curl -fsS http://127.0.0.1:8000/docs > /dev/null
+          '

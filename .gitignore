@@ -10,6 +10,7 @@ db/
 .vscode/*
 !.vscode/extensions.json
 .idea
+Instuction.md
 
 # Secrets and local env files (keep .env.example / .env.sample committed)
 .env
@@ -25,4 +26,6 @@ __pycache__/
 node_modules/
 dist/
 *.log
+SETUP.md
+
  

@@ -14,6 +14,28 @@ DB_PATH = Path(os.getenv("PROFILE_DB_PATH", DEFAULT_DB_PATH))
 
 PBKDF2_ITERATIONS = 600_000
 
+# Idempotent schema: safe to run on every startup. Matches the columns that
+# routers/users.py reads and writes. Existing tables are left untouched.
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS users (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    first_name  TEXT    NOT NULL,
+    last_name   TEXT    NOT NULL,
+    email       TEXT    NOT NULL UNIQUE,
+    password    TEXT    NOT NULL,
+    age         INTEGER,
+    is_active   INTEGER NOT NULL DEFAULT 1,
+    created_at  TEXT    DEFAULT CURRENT_TIMESTAMP
+);
+"""
+
+
+def init_db() -> None:
+    """Create the database folder, file and tables if they don't exist yet."""
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.executescript(SCHEMA_SQL)
+
 
 def get_connection() -> Iterator[sqlite3.Connection]:
     """FastAPI dependency: one connection per request, committed on success."""
