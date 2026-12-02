@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
 import { createUser } from '../features/users/usersSlice'
 
 // Limits mirror server/schemas/user.py and the users table in server/db.py.
@@ -25,7 +25,7 @@ const EMPTY_FORM = {
   is_active: true,
 }
 
-function validate(form) {
+function validate(form, existingUsers) {
   const errors = {}
   const name = form.first_name.trim()
   const surname = form.last_name.trim()
@@ -40,6 +40,8 @@ function validate(form) {
   if (!email) errors.email = 'Email is required'
   else if (email.length > LIMITS.emailMax) errors.email = `Max ${LIMITS.emailMax} characters`
   else if (!EMAIL_RE.test(email)) errors.email = 'Enter a valid email address'
+  else if (existingUsers.some((u) => u.email.toLowerCase() === email.toLowerCase()))
+    errors.email = 'A user with this email already exists'
 
   if (form.password.length < LIMITS.passwordMin)
     errors.password = `At least ${LIMITS.passwordMin} characters`
@@ -59,6 +61,7 @@ function validate(form) {
 
 function CreateUserForm() {
   const dispatch = useDispatch()
+  const existingUsers = useSelector((state) => state.users.items)
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState(null)
@@ -77,7 +80,7 @@ function CreateUserForm() {
     setServerError(null)
     setSuccessMessage(null)
 
-    const found = validate(form)
+    const found = validate(form, existingUsers)
     setErrors(found)
     if (Object.keys(found).length > 0) return
 

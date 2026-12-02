@@ -19,6 +19,24 @@ def row_to_user(row: sqlite3.Row) -> UserOut:
     return UserOut(**data)
 
 
+EMAIL_TAKEN_DETAIL = "A user with this email already exists"
+
+
+def ensure_email_available(
+    conn: DbConn, email: str, exclude_id: int | None = None
+) -> None:
+    """Reject the email if another user already has it (case-insensitive).
+
+    Names are not checked: first and last names may repeat.
+    """
+    row = conn.execute(
+        "SELECT id FROM users WHERE email = ? COLLATE NOCASE AND id IS NOT ? LIMIT 1",
+        (email, exclude_id),
+    ).fetchone()
+    if row is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, EMAIL_TAKEN_DETAIL)
+
+
 def fetch_user_or_404(conn: DbConn, user_id: int) -> sqlite3.Row:
     row = conn.execute(
         f"SELECT {USER_COLUMNS} FROM users WHERE id = ?", (user_id,)
@@ -62,6 +80,7 @@ def get_all_users(conn: DbConn = Depends(get_connection)):
 # 3. Add user
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def add_user(payload: UserCreate, conn: DbConn = Depends(get_connection)):
+    ensure_email_available(conn, payload.email)
     try:
         cur = conn.execute(
             """
@@ -78,7 +97,8 @@ def add_user(payload: UserCreate, conn: DbConn = Depends(get_connection)):
             ),
         )
     except sqlite3.IntegrityError:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Email already exists")
+        # Only reachable if a concurrent insert won the race after the check.
+        raise HTTPException(status.HTTP_409_CONFLICT, EMAIL_TAKEN_DETAIL)
     return row_to_user(fetch_user_or_404(conn, cur.lastrowid))
 
 
@@ -102,6 +122,9 @@ def update_user_details(
     if not changes:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "No fields to update")
 
+    if changes.get("email") is not None:
+        ensure_email_available(conn, changes["email"], exclude_id=user_id)
+
     assignments, values = [], []
     for field, value in changes.items():
         if field == "password":
@@ -117,6 +140,6 @@ def update_user_details(
             (*values, user_id),
         )
     except sqlite3.IntegrityError:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Email already exists")
+        raise HTTPException(status.HTTP_409_CONFLICT, EMAIL_TAKEN_DETAIL)
 
     return row_to_user(fetch_user_or_404(conn, user_id))
