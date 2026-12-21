@@ -7,16 +7,27 @@ wheels/
 *.egg-info
 
 # Virtual environments
-.venv
+.venv/
 
-# Environment Variables
+# Test and coverage output
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environment Variables (keep .env.sample committed)
 .env
+.env.*.local
 
 # IDEs
-.vscode
-.idea
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
 # macOS
 .DS_Store
 
 # Local database
 *.db
+*.sqlite
+*.sqlite3

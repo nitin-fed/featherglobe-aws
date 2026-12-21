@@ -21,11 +21,19 @@ Instuction.md
 __pycache__/
 *.py[oc]
 .venv/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # Node / Vite (ui/)
 node_modules/
 dist/
+coverage/
 *.log
 SETUP.md
+
+# Claude Code local settings (shared settings.json stays committed)
+.claude/settings.local.json
 
  
