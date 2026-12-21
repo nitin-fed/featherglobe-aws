@@ -23,7 +23,7 @@ function ChatWindow() {
     <aside className="chat-window">
       <header className="chat-header">
         <span>
-          AI chat{activeUser ? ` · ${activeUser.first_name} ${activeUser.last_name}` : ''}
+          AI chat{activeUser ? ` · ${activeUser.name}` : ''}
         </span>
         <button type="button" onClick={() => dispatch(closeChat())} aria-label="Close chat">
           ×

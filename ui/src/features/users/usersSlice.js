@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
-import { createUserApi, fetchUsers } from './usersApi'
+import { createUserApi, deleteUserApi, fetchUsers, updateUserApi } from './usersApi'
 
 // FastAPI returns `detail` as a string for app errors (e.g. 409) and as a list
 // of { msg } objects for validation errors (422). Normalise both to one string.
@@ -20,6 +20,22 @@ export const getUsers = createAsyncThunk('users/getUsers', async (_, { rejectWit
 export const createUser = createAsyncThunk('users/createUser', async (payload, { rejectWithValue }) => {
   try {
     return await createUserApi(payload)
+  } catch (error) {
+    return rejectWithValue(errorMessage(error))
+  }
+})
+
+export const deleteUser = createAsyncThunk('users/deleteUser', async (id, { rejectWithValue }) => {
+  try {
+    return await deleteUserApi(id)
+  } catch (error) {
+    return rejectWithValue(errorMessage(error))
+  }
+})
+
+export const updateUser = createAsyncThunk('users/updateUser', async ({ id, payload }, { rejectWithValue }) => {
+  try {
+    return await updateUserApi(id, payload)
   } catch (error) {
     return rejectWithValue(errorMessage(error))
   }
@@ -49,6 +65,13 @@ const usersSlice = createSlice({
       })
       .addCase(createUser.fulfilled, (state, action) => {
         state.items.push(action.payload)
+      })
+      .addCase(updateUser.fulfilled, (state, action) => {
+        const index = state.items.findIndex((u) => u.id === action.payload.id)
+        if (index !== -1) state.items[index] = action.payload
+      })
+      .addCase(deleteUser.fulfilled, (state, action) => {
+        state.items = state.items.filter((u) => u.id !== action.payload)
       })
   },
 })

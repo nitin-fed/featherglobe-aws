@@ -7,9 +7,14 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+node_modules/
+dist/
+dist-ssr/
+
+# Test and coverage output
+coverage/
+
+# Local env files (keep .env.example, .env.development, .env.production committed)
 *.local
 
 # Editor directories and files
